@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XML Feed Processor v3.2 – Web</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600&display=swap');
+
+        :root {
+            --bg: #111;
+            --surface: #1c1c1c;
+            --surface-variant: #2a2a2a;
+            --border: #2f2f2f;
+            --text: #f5f5f5;
+            --text-muted: #b5b5b5;
+            --accent: #ededed;
+            --accent-dark: #c5c5c5;
+            --danger: #ff6b6b;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Roboto', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .app-bar {
+            padding: 20px clamp(16px, 4vw, 48px);
+            background: #000;
+            box-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+        }
+
+        .app-bar h1 {
+            margin: 0;
+            font-size: clamp(1.4rem, 3vw, 2rem);
+            font-weight: 600;
+        }
+
+        .app-bar span {
+            display: block;
+            margin-top: 6px;
+            color: var(--text-muted);
+        }
+
+        main.content {
+            flex: 1;
+            padding: clamp(16px, 3vw, 48px);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 1200px;
+            width: min(1200px, 94vw);
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 18px;
+            padding: clamp(16px, 3vw, 28px);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+            border: 1px solid var(--border);
+        }
+
+        .top-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .top-panel .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .button {
+            border: none;
+            outline: none;
+            cursor: pointer;
+            border-radius: 999px;
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            background: #fff;
+            color: #000;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .button[disabled] {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .button:active:not([disabled]) {
+            transform: scale(0.98);
+        }
+
+        .button.outlined {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .drop-zone {
+            flex: 1;
+            min-width: 260px;
+            border: 1px dashed var(--accent-dark);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-start;
+            justify-content: center;
+            background: var(--surface-variant);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .drop-zone.dragging {
+            border-color: var(--text);
+            background: #222;
+        }
+
+        .drop-zone p {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .file-info {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .tabs-card {
+            padding-top: 0;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            border-bottom: 3px solid transparent;
+            transition: color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .tab.active {
+            color: var(--text);
+            border-color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+            padding-top: 24px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .list {
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: #151515;
+            max-height: 360px;
+            overflow: auto;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            gap: 12px;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .list-item label,
+        .list-item span {
+            cursor: pointer;
+        }
+
+        .list-empty {
+            padding: 18px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field input,
+        .field textarea {
+            background: #0f0f0f;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: var(--text);
+            font-family: inherit;
+        }
+
+        .field textarea {
+            min-height: 220px;
+            resize: vertical;
+        }
+
+        .helper {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .chip {
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .divider {
+            height: 1px;
+            margin: 20px 0;
+            background: var(--border);
+        }
+
+        .selected-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px;
+        }
+
+        .selected-pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: #0f0f0f;
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+
+        .params-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .params-column h3 {
+            margin: 0 0 8px;
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+
+        .values-list .list-item {
+            flex-wrap: wrap;
+        }
+
+        .bottom-panel {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 20px;
+            justify-content: space-between;
+        }
+
+        .status-bar {
+            min-height: 58px;
+            padding: 0 clamp(16px, 4vw, 48px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid var(--border);
+            background: #0a0a0a;
+        }
+
+        .progress {
+            width: 140px;
+            height: 4px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.15);
+            overflow: hidden;
+        }
+
+        .progress span {
+            display: block;
+            width: 40%;
+            height: 100%;
+            background: #fff;
+            animation: progress-slide 1.2s linear infinite;
+        }
+
+        @keyframes progress-slide {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            50% {
+                transform: translateX(30%);
+            }
+
+            100% {
+                transform: translateX(160%);
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 999;
+        }
+
+        .modal {
+            background: var(--surface);
+            border-radius: 18px;
+            padding: 24px;
+            width: min(480px, 90vw);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+            border: 1px solid var(--border);
+        }
+
+        .modal textarea {
+            width: 100%;
+            min-height: 200px;
+            background: #0f0f0f;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: var(--text);
+            padding: 12px;
+            resize: vertical;
+        }
+
+        .modal-actions {
+            margin-top: 18px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        @media (max-width: 720px) {
+            .top-panel {
+                flex-direction: column;
+            }
+
+            .bottom-panel {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .tabs .tab {
+                font-size: 0.85rem;
+                letter-spacing: 0.02em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <header class="app-bar">
+            <h1>XML Feed Processor</h1>
+        </header>
+
+        <main class="content">
+            <section class="card top-panel">
+                <div class="actions">
+                    <label for="xmlFileInput" class="button" id="selectFileBtn">Вибрати XML файл</label>
+                    <button class="button outlined" id="resetBtn" disabled>Скинути всі параметри</button>
+                </div>
+                <div class="drop-zone" id="dropZone">
+                    <p id="fileLabel">Перетягніть XML файл сюди або скористайтесь кнопкою</p>
+                    <span class="file-info" id="fileInfo">Файл не вибрано</span>
+                </div>
+                <input type="file" id="xmlFileInput" accept=".xml,.yml,.feed" />
+            </section>
+
+            <section class="card tabs-card">
+                <div class="tabs" role="tablist">
+                    <button class="tab active" data-tab="categories">Категорії</button>
+                    <button class="tab" data-tab="ids">Пошук за ID</button>
+                    <button class="tab" data-tab="params">Параметри</button>
+                </div>
+
+                <div class="tab-content active" id="tab-categories">
+                    <div class="helper">Спочатку оберіть файл, а потім позначте потрібні категорії для експорту.</div>
+                    <div class="divider"></div>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="selectAllCategories" />
+                        <span>Вибрати всі категорії</span>
+                    </label>
+                    <div class="chip" id="categoryStats">Категорій: 0 | Товарів: 0</div>
+                    <div class="field" style="margin-top:16px;">
+                        <input type="text" id="categorySearch" placeholder="Пошук категорій..." autocomplete="off" />
+                    </div>
+                    <div class="list" id="categoryList">
+                        <div class="list-empty">Список порожній</div>
+                    </div>
+                    <div class="divider"></div>
+                    <h3>Вибрані категорії</h3>
+                    <div class="selected-list" id="selectedCategoriesList">
+                        <span class="helper">Нічого не вибрано</span>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="tab-ids">
+                    <div class="helper">Вставте ID по одному в рядок. Пошук враховує поля id, code, vendorCode, artikul,
+                        article.</div>
+                    <div class="divider"></div>
+                    <div class="field">
+                        <textarea id="idInput" placeholder="Наприклад:\n123456\n789012"></textarea>
+                        <span class="helper" id="idStats">Введено 0 ID</span>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="tab-params">
+                    <div class="helper">Оберіть категорію, параметр та наведені значення, щоб відібрати товари.</div>
+                    <div class="divider"></div>
+                    <div class="params-grid">
+                        <div class="params-column">
+                            <h3>Категорії</h3>
+                            <div class="field">
+                                <input type="text" id="paramsCategorySearch" placeholder="Пошук категорій..."
+                                    autocomplete="off" />
+                            </div>
+                            <div class="list" id="paramsCategoryList">
+                                <div class="list-empty">Поки що немає даних</div>
+                            </div>
+                        </div>
+                        <div class="params-column">
+                            <h3>Параметри</h3>
+                            <div class="list" id="paramsList">
+                                <div class="list-empty">Виберіть категорію</div>
+                            </div>
+                        </div>
+                        <div class="params-column">
+                            <h3>Значення</h3>
+                            <div class="list values-list" id="paramValuesList">
+                                <div class="list-empty">Виберіть параметр</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card bottom-panel">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="separateFiles" disabled />
+                    <span>Вивантажити окремими файлами (по категоріях)</span>
+                </label>
+                <div class="actions">
+                    <button class="button outlined" id="exportCsv" disabled>Експортувати в CSV</button>
+                    <button class="button" id="exportXml" disabled>Експортувати в XML</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="status-bar">
+            <div id="statusMessage">Готово до роботи</div>
+            <div class="progress" id="progressBar" hidden>
+                <span></span>
+            </div>
+        </footer>
+    </div>
+
+    <div class="modal-backdrop hidden" id="notFoundModal">
+        <div class="modal">
+            <h3>Ненайдені ID</h3>
+            <p class="helper">Ці ідентифікатори відсутні у файлі.</p>
+            <textarea id="notFoundTextarea" readonly></textarea>
+            <div class="modal-actions">
+                <button class="button outlined" id="closeNotFound">Закрити</button>
+                <button class="button" id="copyNotFound">Копіювати</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const state = {
+                xmlDoc: null,
+                xmlText: '',
+                offers: [],
+                categories: new Map(),
+                categoryParams: new Map(),
+                categoryIdMap: new Map(),
+                selectedCategories: new Set(),
+                paramsTab: {
+                    selectedCategory: null,
+                    selectedParam: null,
+                    values: new Map(),
+                },
+                totalOffers: 0,
+                fileName: '',
+                activeTab: 'categories',
+            };
+
+            const DOM = {
+                fileInput: document.getElementById('xmlFileInput'),
+                dropZone: document.getElementById('dropZone'),
+                fileLabel: document.getElementById('fileLabel'),
+                fileInfo: document.getElementById('fileInfo'),
+                resetBtn: document.getElementById('resetBtn'),
+                selectAll: document.getElementById('selectAllCategories'),
+                categorySearch: document.getElementById('categorySearch'),
+                categoryList: document.getElementById('categoryList'),
+                categoryStats: document.getElementById('categoryStats'),
+                selectedCategoriesList: document.getElementById('selectedCategoriesList'),
+                idInput: document.getElementById('idInput'),
+                idStats: document.getElementById('idStats'),
+                paramsCategorySearch: document.getElementById('paramsCategorySearch'),
+                paramsCategoryList: document.getElementById('paramsCategoryList'),
+                paramsList: document.getElementById('paramsList'),
+                paramValuesList: document.getElementById('paramValuesList'),
+                separateFiles: document.getElementById('separateFiles'),
+                exportXml: document.getElementById('exportXml'),
+                exportCsv: document.getElementById('exportCsv'),
+                tabs: document.querySelectorAll('.tab'),
+                tabContents: {
+                    categories: document.getElementById('tab-categories'),
+                    ids: document.getElementById('tab-ids'),
+                    params: document.getElementById('tab-params'),
+                },
+                status: document.getElementById('statusMessage'),
+                progress: document.getElementById('progressBar'),
+                notFoundModal: document.getElementById('notFoundModal'),
+                notFoundTextarea: document.getElementById('notFoundTextarea'),
+                closeNotFound: document.getElementById('closeNotFound'),
+                copyNotFound: document.getElementById('copyNotFound'),
+            };
+
+            function init() {
+                DOM.fileInput.addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files.length) {
+                        handleFile(e.target.files[0]);
+                    }
+                });
+
+                DOM.dropZone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    DOM.dropZone.classList.add('dragging');
+                });
+
+                DOM.dropZone.addEventListener('dragleave', () => {
+                    DOM.dropZone.classList.remove('dragging');
+                });
+
+                DOM.dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    DOM.dropZone.classList.remove('dragging');
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file) {
+                        handleFile(file);
+                    }
+                });
+
+                DOM.resetBtn.addEventListener('click', resetAll);
+                DOM.categorySearch.addEventListener('input', () => renderCategoryList());
+                DOM.selectAll.addEventListener('change', onSelectAll);
+                DOM.idInput.addEventListener('input', updateIdStats);
+                DOM.paramsCategorySearch.addEventListener('input', () => renderParamsCategories());
+
+                DOM.tabs.forEach((tab) => {
+                    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+                });
+
+                DOM.exportXml.addEventListener('click', () => exportData('xml'));
+                DOM.exportCsv.addEventListener('click', () => exportData('csv'));
+
+                DOM.closeNotFound.addEventListener('click', closeNotFoundModal);
+                DOM.copyNotFound.addEventListener('click', copyNotFoundIds);
+
+                setStatus('Готово до роботи');
+                updateButtonsState(false);
+            }
+
+            function handleFile(file) {
+                if (!file.name.toLowerCase().endsWith('.xml') && !file.name.toLowerCase().endsWith('.yml')) {
+                    alert('Будь ласка, виберіть XML/YML файл.');
+                    return;
+                }
+
+                const reader = new FileReader();
+                setStatus('Завантаження файлу...');
+                toggleProgress(true);
+
+                reader.onload = (event) => {
+                    toggleProgress(false);
+                    try {
+                        const text = event.target?.result;
+                        if (typeof text !== 'string') {
+                            throw new Error('Неможливо прочитати файл');
+                        }
+                        parseXml(text, file.name);
+                    } catch (err) {
+                        reportError('Помилка при читанні файлу', err);
+                    }
+                };
+
+                reader.onerror = () => {
+                    toggleProgress(false);
+                    reportError('Помилка при читанні файлу', reader.error);
+                };
+
+                reader.readAsText(file, 'utf-8');
+            }
+
+            function parseXml(text, fileName) {
+                try {
+                    const parser = new DOMParser();
+                    const xml = parser.parseFromString(text, 'text/xml');
+                    if (xml.querySelector('parsererror')) {
+                        throw new Error('XML містить помилки та не може бути оброблений');
+                    }
+
+                    state.xmlDoc = xml;
+                    state.xmlText = text;
+                    state.fileName = fileName;
+                    processOffers();
+                    DOM.fileLabel.textContent = `Файл: ${fileName}`;
+                    DOM.fileInfo.textContent = `Розмір: ${(text.length / 1024).toFixed(0)} KB`;
+                    setStatus('Файл успішно завантажено');
+                } catch (err) {
+                    reportError('Помилка при обробці XML', err);
+                }
+            }
+
+            function processOffers() {
+                if (!state.xmlDoc) return;
+
+                const categoryIdMap = new Map();
+                state.xmlDoc.querySelectorAll('category[id]').forEach((cat) => {
+                    const id = cat.getAttribute('id');
+                    const text = (cat.textContent || '').trim();
+                    if (id && text) {
+                        categoryIdMap.set(id, text);
+                    }
+                });
+                state.categoryIdMap = categoryIdMap;
+
+                const offers = Array.from(state.xmlDoc.getElementsByTagName('offer'));
+                const categories = new Map();
+                const categoryParams = new Map();
+
+                state.offers = offers.map((node) => {
+                    const categoryNode = node.querySelector('category');
+                    const rawCategory = (categoryNode?.textContent || '').trim();
+                    let resolvedName = categoryIdMap.get(rawCategory);
+                    if (!resolvedName || !resolvedName.trim()) {
+                        resolvedName = rawCategory || 'Без категорії';
+                    }
+                    resolvedName = resolvedName.trim() || 'Без категорії';
+                    const categoryKey = (rawCategory || resolvedName || 'Без категорії').trim() || 'Без категорії';
+
+                    if (!categories.has(categoryKey)) {
+                        categories.set(categoryKey, { key: categoryKey, label: resolvedName, count: 0 });
+                    }
+                    categories.get(categoryKey).label = resolvedName;
+                    categories.get(categoryKey).count += 1;
+
+                    if (!categoryParams.has(categoryKey)) {
+                        categoryParams.set(categoryKey, new Map());
+                    }
+                    const map = categoryParams.get(categoryKey);
+                    node.querySelectorAll('param[name]').forEach((param) => {
+                        const paramName = param.getAttribute('name');
+                        const value = (param.textContent || '').trim();
+                        if (!paramName || !value) return;
+                        if (!map.has(paramName)) {
+                            map.set(paramName, new Set());
+                        }
+                        map.get(paramName).add(value);
+                    });
+
+                    return {
+                        node,
+                        category: categoryKey,
+                        categoryLabel: resolvedName || categoryKey,
+                    };
+                });
+
+                state.totalOffers = state.offers.length;
+                state.categories = categories;
+                state.categoryParams = categoryParams;
+                state.selectedCategories.clear();
+                state.paramsTab = {
+                    selectedCategory: null,
+                    selectedParam: null,
+                    values: new Map(),
+                };
+
+                renderCategoryList();
+                renderSelectedCategories();
+                renderParamsCategories();
+                renderParamsList();
+                renderParamValues();
+                updateCategoryStats();
+                updateButtonsState(true);
+            }
+
+            function renderCategoryList() {
+                const list = DOM.categoryList;
+                list.innerHTML = '';
+                const filter = DOM.categorySearch.value.trim().toLowerCase();
+                const sorted = Array.from(state.categories.values()).sort((a, b) => {
+                    if (b.count === a.count) return a.label.localeCompare(b.label);
+                    return b.count - a.count;
+                });
+
+                let visible = 0;
+                sorted.forEach((cat) => {
+                    if (filter && !cat.label.toLowerCase().includes(filter)) return;
+                    visible += 1;
+                    const item = document.createElement('label');
+                    item.className = 'list-item';
+                    item.dataset.category = cat.key;
+
+                    const left = document.createElement('div');
+                    left.style.display = 'flex';
+                    left.style.alignItems = 'center';
+                    left.style.gap = '10px';
+
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = state.selectedCategories.has(cat.key);
+                    checkbox.addEventListener('change', () => toggleCategory(cat.key, checkbox.checked));
+
+                    const text = document.createElement('span');
+                    text.textContent = cat.label;
+                    text.addEventListener('click', () => {
+                        checkbox.checked = !checkbox.checked;
+                        toggleCategory(cat.key, checkbox.checked);
+                    });
+
+                    left.appendChild(checkbox);
+                    left.appendChild(text);
+
+                    const count = document.createElement('span');
+                    count.className = 'chip';
+                    count.textContent = cat.count;
+
+                    item.appendChild(left);
+                    item.appendChild(count);
+                    list.appendChild(item);
+                });
+
+                if (!visible) {
+                    const empty = document.createElement('div');
+                    empty.className = 'list-empty';
+                    empty.textContent = 'Категорії не знайдено';
+                    list.appendChild(empty);
+                }
+
+                DOM.selectAll.checked = state.categories.size > 0 && state.selectedCategories.size === state.categories.size;
+            }
+
+            function toggleCategory(category, checked) {
+                if (!category) return;
+                if (checked) {
+                    state.selectedCategories.add(category);
+                } else {
+                    state.selectedCategories.delete(category);
+                }
+                renderSelectedCategories();
+                updateCategoryStats();
+                DOM.selectAll.checked = state.categories.size > 0 && state.selectedCategories.size === state.categories.size;
+            }
+
+            function renderSelectedCategories() {
+                const container = DOM.selectedCategoriesList;
+                container.innerHTML = '';
+                if (!state.selectedCategories.size) {
+                    const hint = document.createElement('span');
+                    hint.className = 'helper';
+                    hint.textContent = 'Нічого не вибрано';
+                    container.appendChild(hint);
+                    return;
+                }
+                const sorted = Array.from(state.selectedCategories).sort((a, b) =>
+                    getCategoryLabel(a).localeCompare(getCategoryLabel(b))
+                );
+                sorted.forEach((catKey) => {
+                    const pill = document.createElement('span');
+                    pill.className = 'selected-pill';
+                    const entry = state.categories.get(catKey);
+                    const label = entry?.label || catKey;
+                    const count = entry?.count;
+                    pill.textContent = count ? `${label} (${count})` : label;
+                    container.appendChild(pill);
+                });
+            }
+
+            function updateCategoryStats() {
+                DOM.categoryStats.textContent = `Категорій: ${state.categories.size} | Товарів: ${state.totalOffers} | Обрано: ${state.selectedCategories.size}`;
+            }
+
+            function onSelectAll(event) {
+                if (!state.categories.size) return;
+                if (event.target.checked) {
+                    state.selectedCategories = new Set(Array.from(state.categories.keys()));
+                } else {
+                    state.selectedCategories.clear();
+                }
+                renderCategoryList();
+                renderSelectedCategories();
+                updateCategoryStats();
+            }
+
+            function renderParamsCategories() {
+                const list = DOM.paramsCategoryList;
+                list.innerHTML = '';
+                const filter = DOM.paramsCategorySearch.value.trim().toLowerCase();
+                const categories = Array.from(state.categories.values()).sort((a, b) =>
+                    a.label.localeCompare(b.label)
+                );
+                let visible = 0;
+
+                categories.forEach((cat) => {
+                    if (filter && !cat.label.toLowerCase().includes(filter)) return;
+                    visible += 1;
+                    const item = document.createElement('label');
+                    item.className = 'list-item';
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'params-category';
+                    radio.checked = state.paramsTab.selectedCategory === cat.key;
+                    radio.addEventListener('change', () => selectParamsCategory(cat.key));
+
+                    const text = document.createElement('span');
+                    text.textContent = cat.label;
+                    text.addEventListener('click', () => {
+                        radio.checked = true;
+                        selectParamsCategory(cat.key);
+                    });
+
+                    item.appendChild(radio);
+                    item.appendChild(text);
+                    list.appendChild(item);
+                });
+
+                if (!visible) {
+                    const empty = document.createElement('div');
+                    empty.className = 'list-empty';
+                    empty.textContent = state.categories.size ? 'Нічого не знайдено' : 'Відсутні дані';
+                    list.appendChild(empty);
+                }
+            }
+
+            function selectParamsCategory(category) {
+                state.paramsTab.selectedCategory = category;
+                state.paramsTab.selectedParam = null;
+                state.paramsTab.values = new Map();
+                renderParamsCategories();
+                renderParamsList();
+                renderParamValues();
+            }
+
+            function renderParamsList() {
+                const list = DOM.paramsList;
+                list.innerHTML = '';
+                const category = state.paramsTab.selectedCategory;
+                if (!category) {
+                    const empty = document.createElement('div');
+                    empty.className = 'list-empty';
+                    empty.textContent = 'Виберіть категорію';
+                    list.appendChild(empty);
+                    return;
+                }
+
+                const params = state.categoryParams.get(category);
+                if (!params || !params.size) {
+                    const empty = document.createElement('div');
+                    empty.className = 'list-empty';
+                    empty.textContent = 'Параметрів не знайдено';
+                    list.appendChild(empty);
+                    return;
+                }
+
+                const sorted = Array.from(params.keys()).sort((a, b) => a.localeCompare(b));
+                sorted.forEach((param) => {
+                    const item = document.createElement('label');
+                    item.className = 'list-item';
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'params-param';
+                    radio.checked = state.paramsTab.selectedParam === param;
+                    radio.addEventListener('change', () => selectParam(param));
+
+                    const text = document.createElement('span');
+                    text.textContent = param;
+                    text.addEventListener('click', () => {
+                        radio.checked = true;
+                        selectParam(param);
+                    });
+
+                    item.appendChild(radio);
+                    item.appendChild(text);
+                    list.appendChild(item);
+                });
+            }
+
+            function selectParam(param) {
+                state.paramsTab.selectedParam = param;
+                if (!state.paramsTab.values.has(param)) {
+                    state.paramsTab.values.set(param, new Set());
+                }
+                renderParamsList();
+                renderParamValues();
+            }
+
+            function renderParamValues() {
+                const list = DOM.paramValuesList;
+                list.innerHTML = '';
+                const category = state.paramsTab.selectedCategory;
+                const param = state.paramsTab.selectedParam;
+
+                if (!category || !param) {
+                    const empty = document.createElement('div');
+                    empty.className = 'list-empty';
+                    empty.textContent = category ? 'Виберіть параметр' : 'Спершу оберіть категорію';
+                    list.appendChild(empty);
+                    return;
+                }
+
+                const params = state.categoryParams.get(category);
+                const values = params?.get(param);
+                if (!values || !values.size) {
+                    const empty = document.createElement('div');
+                    empty.className = 'list-empty';
+                    empty.textContent = 'Значення відсутні';
+                    list.appendChild(empty);
+                    return;
+                }
+
+                const selectedValues = state.paramsTab.values.get(param) || new Set();
+                Array.from(values).sort().forEach((value) => {
+                    const item = document.createElement('label');
+                    item.className = 'list-item';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = selectedValues.has(value);
+                    checkbox.addEventListener('change', () => toggleParamValue(param, value, checkbox.checked));
+
+                    const text = document.createElement('span');
+                    text.textContent = value;
+                    text.addEventListener('click', () => {
+                        checkbox.checked = !checkbox.checked;
+                        toggleParamValue(param, value, checkbox.checked);
+                    });
+
+                    item.appendChild(checkbox);
+                    item.appendChild(text);
+                    list.appendChild(item);
+                });
+            }
+
+            function toggleParamValue(param, value, checked) {
+                if (!state.paramsTab.values.has(param)) {
+                    state.paramsTab.values.set(param, new Set());
+                }
+                const set = state.paramsTab.values.get(param);
+                if (checked) {
+                    set.add(value);
+                } else {
+                    set.delete(value);
+                }
+            }
+
+            function getOffersByCategories() {
+                if (!state.selectedCategories.size) {
+                    alert('Виберіть хоча б одну категорію');
+                    return [];
+                }
+                return state.offers.filter(({ category }) => state.selectedCategories.has(category));
+            }
+
+            function getOffersByIds() {
+                const ids = new Set(
+                    DOM.idInput.value
+                        .split('\n')
+                        .map((id) => id.trim())
+                        .filter(Boolean)
+                );
+                if (!ids.size) {
+                    alert('Введіть хоча б один ID');
+                    return { offers: [], missing: new Set() };
+                }
+
+                const missing = new Set(ids);
+                const idFields = ['id', 'Code', 'code', 'vendorCode', 'artikul', 'article'];
+                const found = [];
+
+                state.offers.forEach((offer) => {
+                    const possible = new Set();
+                    idFields.forEach((field) => {
+                        const attr = offer.node.getAttribute(field);
+                        if (attr) possible.add(attr.trim());
+                        const elem = offer.node.querySelector(field);
+                        if (elem && elem.textContent) {
+                            possible.add(elem.textContent.trim());
+                        }
+                    });
+
+                    for (const value of possible) {
+                        if (ids.has(value)) {
+                            found.push(offer);
+                            missing.delete(value);
+                            break;
+                        }
+                    }
+                });
+
+                if (missing.size) {
+                    openNotFoundModal(missing);
+                }
+
+                return { offers: found, missing };
+            }
+
+            function getOffersByParams() {
+                const category = state.paramsTab.selectedCategory;
+                if (!category) {
+                    alert('Спочатку оберіть категорію у вкладці параметрів');
+                    return { offers: [], identifier: '' };
+                }
+                const filters = Array.from(state.paramsTab.values.entries())
+                    .filter(([, set]) => set.size)
+                    .map(([name, set]) => ({ name, values: new Set(set) }));
+
+                const offers = state.offers.filter((offer) => {
+                    if (offer.category !== category) return false;
+                    return filters.every(({ name, values }) => {
+                        const params = offer.node.querySelectorAll(`param[name="${cssEscape(name)}"]`);
+                        return Array.from(params).some((param) => values.has((param.textContent || '').trim()));
+                    });
+                });
+
+                const identifier = buildParamsIdentifier(category, filters);
+                return { offers, identifier };
+            }
+
+            function buildParamsIdentifier(category, filters) {
+                const parts = [getCategoryLabel(category)];
+                filters.forEach(({ name, values }) => {
+                    parts.push(name);
+                    const sorted = Array.from(values).sort();
+                    if (sorted.length <= 2) {
+                        parts.push(...sorted);
+                    } else {
+                        parts.push(sorted[0], sorted[1], `та_ще_${sorted.length - 2}`);
+                    }
+                });
+                let name = parts.join('_');
+                if (name.length > 100) {
+                    name = `${name.slice(0, 97)}...`;
+                }
+                return sanitizeFileName(name);
+            }
+
+            function exportData(format) {
+                if (!state.xmlDoc) {
+                    alert('Спочатку завантажте XML файл.');
+                    return;
+                }
+                setStatus(`Підготовка експорту у форматі ${format.toUpperCase()}...`);
+
+                const activeTab = state.activeTab || 'categories';
+                let offers = [];
+                let identifier = '';
+
+                if (activeTab === 'categories') {
+                    offers = getOffersByCategories();
+                } else if (activeTab === 'ids') {
+                    const result = getOffersByIds();
+                    offers = result.offers;
+                } else if (activeTab === 'params') {
+                    const result = getOffersByParams();
+                    offers = result.offers;
+                    identifier = result.identifier;
+                }
+
+                if (!offers.length) {
+                    setStatus('Немає товарів для експорту');
+                    return;
+                }
+
+                if (DOM.separateFiles.checked && activeTab !== 'params') {
+                    exportSeparateFiles(offers, format);
+                } else {
+                    exportSingleFile(offers, format, identifier);
+                }
+
+                setStatus('Експорт завершено успішно');
+            }
+
+            function exportSingleFile(offers, format, identifier = '') {
+                if (format === 'xml') {
+                    saveAsXml(offers, identifier);
+                } else {
+                    saveAsCsv(offers, identifier);
+                }
+            }
+
+            function exportSeparateFiles(offers, format) {
+                const byCategory = new Map();
+                offers.forEach((offer) => {
+                    const key = offer.category || 'Без категорії';
+                    if (!byCategory.has(key)) {
+                        byCategory.set(key, { label: offer.categoryLabel || getCategoryLabel(key), list: [] });
+                    }
+                    byCategory.get(key).list.push(offer);
+                });
+
+                byCategory.forEach(({ list, label }, key) => {
+                    const identifier = sanitizeFileName(label || key || 'export');
+                    if (format === 'xml') {
+                        saveAsXml(list, identifier);
+                    } else {
+                        saveAsCsv(list, identifier);
+                    }
+                });
+            }
+
+            function saveAsXml(offers, identifier = '') {
+                if (!offers.length) return;
+                const doc = document.implementation.createDocument('', '', null);
+                const root = doc.createElement('yml_catalog');
+                const shop = doc.createElement('shop');
+                const offersNode = doc.createElement('offers');
+
+                offers.forEach(({ node }) => {
+                    offersNode.appendChild(doc.importNode(node, true));
+                });
+
+                shop.appendChild(offersNode);
+                root.appendChild(shop);
+                doc.appendChild(root);
+
+                const serializer = new XMLSerializer();
+                const xmlString = `<?xml version="1.0" encoding="UTF-8"?>\n${serializer.serializeToString(doc)}`;
+                const name = identifier ? `${identifier}.xml` : buildDefaultFileName('.xml');
+                downloadFile(name, xmlString, 'application/xml');
+            }
+
+            function saveAsCsv(offers, identifier = '') {
+                if (!offers.length) return;
+                const allHeaders = new Set();
+                const priority = ['id', 'code', 'barcode', 'vendor_code', 'vendorCode', 'model', 'title'];
+                const excludedTags = new Set(['offers', 'shop', 'yml_catalog', 'offer', 'param']);
+
+                offers.forEach(({ node }) => {
+                    Array.from(node.attributes).forEach((attr) => allHeaders.add(attr.name));
+                    node.querySelectorAll('*').forEach((elem) => {
+                        if (elem.tagName === 'param' && elem.hasAttribute('name')) {
+                            allHeaders.add(elem.getAttribute('name'));
+                        } else if (!excludedTags.has(elem.tagName)) {
+                            allHeaders.add(elem.tagName);
+                        }
+                    });
+                });
+
+                const headers = [];
+                priority.forEach((field) => {
+                    if (allHeaders.has(field)) {
+                        headers.push(field);
+                        allHeaders.delete(field);
+                    }
+                });
+                headers.push(...Array.from(allHeaders).sort());
+
+                const rows = offers.map(({ node }) => {
+                    const row = {};
+                    Array.from(node.attributes).forEach((attr) => {
+                        row[attr.name] = attr.value;
+                    });
+                    node.querySelectorAll('*').forEach((elem) => {
+                        if (elem.tagName === 'param' && elem.hasAttribute('name')) {
+                            const name = elem.getAttribute('name');
+                            if (name) row[name] = elem.textContent?.trim() || '';
+                        } else if (!['offers', 'shop', 'yml_catalog'].includes(elem.tagName)) {
+                            const hasCdata = Array.from(elem.childNodes).some((child) => child.nodeType === Node.CDATA_SECTION_NODE);
+                            const value = elem.textContent?.trim() || '';
+                            if (value) {
+                                row[elem.tagName] = hasCdata ? `<![CDATA[${value}]]>` : value;
+                            }
+                        }
+                    });
+                    return headers.map((header) => escapeCsv(row[header] ?? ''));
+                });
+
+                const csvContent = '\ufeff' + [headers.join(';'), ...rows.map((row) => row.join(';'))].join('\n');
+                const name = identifier ? `${identifier}.csv` : buildDefaultFileName('.csv');
+                downloadFile(name, csvContent, 'text/csv');
+            }
+
+            function escapeCsv(value) {
+                const text = String(value ?? '');
+                if (text.includes(';') || text.includes('"') || /\n|\r/.test(text)) {
+                    return '"' + text.replace(/"/g, '""') + '"';
+                }
+                return text;
+            }
+
+            function buildDefaultFileName(extension) {
+                const tab = state.activeTab || 'categories';
+                if (tab === 'categories') {
+                    const count = state.selectedCategories.size;
+                    if (count === 1) {
+                        const label = getCategoryLabel(Array.from(state.selectedCategories)[0]);
+                        return `${sanitizeFileName(label)}${extension}`;
+                    }
+                    if (count > 1) {
+                        const sorted = Array.from(state.selectedCategories).sort((a, b) =>
+                            getCategoryLabel(a).localeCompare(getCategoryLabel(b))
+                        );
+                        const first = getCategoryLabel(sorted[0]);
+                        const second = getCategoryLabel(sorted[1] || sorted[0]);
+                        const base =
+                            count === 2
+                                ? `${first}_${second}`
+                                : `${first}_${second}_and_${count - 2}_more`;
+                        return `${sanitizeFileName(base)}${extension}`;
+                    }
+                } else if (tab === 'ids') {
+                    return `export_by_id${extension}`;
+                }
+                return `export${extension}`;
+            }
+
+            function sanitizeFileName(text) {
+                if (!text) return 'export';
+                return text.replace(/[<>:"/\\|?*]/g, '_').replace(/\s+/g, '_').slice(0, 120) || 'export';
+            }
+
+            function downloadFile(name, data, mime) {
+                const blob = new Blob([data], { type: mime });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            }
+
+            function getCategoryLabel(key) {
+                if (!key) {
+                    return 'Без категорії';
+                }
+                const entry = state.categories.get(key);
+                if (entry?.label) {
+                    return entry.label;
+                }
+                if (state.categoryIdMap.has(key)) {
+                    return state.categoryIdMap.get(key);
+                }
+                return key;
+            }
+
+            function updateIdStats() {
+                const count = DOM.idInput.value.split('\n').map((id) => id.trim()).filter(Boolean).length;
+                DOM.idStats.textContent = `Введено ${count} ID`;
+            }
+
+            function switchTab(tab) {
+                state.activeTab = tab;
+                DOM.tabs.forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tab));
+                Object.entries(DOM.tabContents).forEach(([key, content]) => {
+                    content.classList.toggle('active', key === tab);
+                });
+            }
+
+            function updateButtonsState(enabled) {
+                DOM.exportCsv.disabled = !enabled;
+                DOM.exportXml.disabled = !enabled;
+                DOM.separateFiles.disabled = !enabled;
+                DOM.resetBtn.disabled = !enabled;
+            }
+
+            function resetAll() {
+                state.xmlDoc = null;
+                state.xmlText = '';
+                state.offers = [];
+                state.categories.clear();
+                state.categoryParams.clear();
+                state.categoryIdMap.clear();
+                state.selectedCategories.clear();
+                state.paramsTab = { selectedCategory: null, selectedParam: null, values: new Map() };
+                state.totalOffers = 0;
+                DOM.fileLabel.textContent = 'Перетягніть XML файл сюди або скористайтесь кнопкою';
+                DOM.fileInfo.textContent = 'Файл не вибрано';
+                DOM.categorySearch.value = '';
+                DOM.paramsCategorySearch.value = '';
+                DOM.idInput.value = '';
+                updateIdStats();
+                DOM.categoryList.innerHTML = '<div class="list-empty">Список порожній</div>';
+                DOM.paramsCategoryList.innerHTML = '<div class="list-empty">Поки що немає даних</div>';
+                DOM.paramsList.innerHTML = '<div class="list-empty">Виберіть категорію</div>';
+                DOM.paramValuesList.innerHTML = '<div class="list-empty">Виберіть параметр</div>';
+                DOM.selectedCategoriesList.innerHTML = '<span class="helper">Нічого не вибрано</span>';
+                updateCategoryStats();
+                DOM.selectAll.checked = false;
+                DOM.separateFiles.checked = false;
+                updateButtonsState(false);
+                setStatus('Налаштування скинуто');
+            }
+
+            function setStatus(message) {
+                DOM.status.textContent = message;
+            }
+
+            function toggleProgress(visible) {
+                DOM.progress.hidden = !visible;
+            }
+
+            function reportError(prefix, error) {
+                console.error(prefix, error);
+                alert(`${prefix}: ${error?.message || error}`);
+                setStatus(prefix);
+            }
+
+            function openNotFoundModal(ids) {
+                DOM.notFoundTextarea.value = Array.from(ids).join('\n');
+                DOM.notFoundModal.classList.remove('hidden');
+            }
+
+            function closeNotFoundModal() {
+                DOM.notFoundModal.classList.add('hidden');
+            }
+
+            async function copyNotFoundIds() {
+                try {
+                    await navigator.clipboard.writeText(DOM.notFoundTextarea.value);
+                    setStatus('ID скопійовано в буфер обміну');
+                } catch (err) {
+                    reportError('Не вдалося скопіювати', err);
+                }
+            }
+
+            function cssEscape(value) {
+                if (window.CSS && typeof window.CSS.escape === 'function') {
+                    return window.CSS.escape(value);
+                }
+                return String(value).replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
+            }
+
+            init();
+        })();
+    </script>
+</body>
+
+</html>
